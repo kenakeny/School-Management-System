@@ -1,0 +1,9 @@
+﻿build/
+dist/
+out/
+nbproject/private/
+*.class
+*.log
+*.rar
+*.zip
+.DS_Store

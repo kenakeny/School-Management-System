@@ -18,6 +18,7 @@ public class SigninGui extends javax.swing.JFrame {
      */
     public SigninGui() {
         initComponents();
+        Password.setText("");  // drop the form designer's placeholder password
     }
 
     /**

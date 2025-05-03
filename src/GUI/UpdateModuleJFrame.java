@@ -32,8 +32,7 @@ public class UpdateModuleJFrame extends javax.swing.JFrame {
                 }
                 
                 try {
-                    
-                    moduleToUpdate = findModuleByCode(moduleCode);
+                    moduleToUpdate = Module.findByCode(moduleCode);
                     
                     if (moduleToUpdate == null) {
                         throw new ModuleNotFoundException("Module with code " + moduleCode + " not found");
@@ -65,9 +64,9 @@ public class UpdateModuleJFrame extends javax.swing.JFrame {
                         updateModule();
                         JOptionPane.showMessageDialog(UpdateModuleJFrame.this, "Module updated successfully!");
                         dispose();
-                    } catch (ModuleNotFoundException ex) {
-                        JOptionPane.showMessageDialog(UpdateModuleJFrame.this, 
-                                "Error updating module: " + ex.getMessage(), 
+                    } catch (ModuleNotFoundException | IllegalArgumentException ex) {
+                        JOptionPane.showMessageDialog(UpdateModuleJFrame.this,
+                                "Error updating module: " + ex.getMessage(),
                                 "Error", JOptionPane.ERROR_MESSAGE);
                     }
                 }
@@ -117,19 +116,9 @@ public class UpdateModuleJFrame extends javax.swing.JFrame {
         creditsField.setEnabled(false);
     }
     
-    public static Module findModuleByCode(String moduleCode) {
-        for (Module module : Module.getAllModules()) {
-            if (module.getModuleCode().equals(moduleCode)) {
-                return module;
-            }
-        }
-        return null;
-    }
-    
     private void updateModule() throws ModuleNotFoundException {
         String moduleCode = moduleToUpdate.getModuleCode();
         String newModuleName = moduleNameField.getText().trim();
-        int moduleCredits = moduleToUpdate.getModuleCredits();
         String newTeacherEmail = teacherEmailField.getText().trim();
         int newMaxCapacity = Integer.parseInt(maxCapacityField.getText().trim());
         
@@ -140,23 +129,12 @@ public class UpdateModuleJFrame extends javax.swing.JFrame {
         
         String[] newTimeSlots = selectedTimeSlots.toArray(new String[0]);
         
-        Teacher newTeacher = null;
-        for (Teacher t : Teacher.getAllTeachers()) {
-            if (t.getEmail().equals(newTeacherEmail)) {
-                newTeacher = t;
-                break;
-            }
-        }
-        
+        Teacher newTeacher = Teacher.findByEmail(newTeacherEmail);
         if (newTeacher == null) {
-            JOptionPane.showMessageDialog(this, "Teacher not found!", "Error", JOptionPane.ERROR_MESSAGE);
-            throw new ModuleNotFoundException("Teacher not found");
+            throw new IllegalArgumentException("Teacher not found!");
         }
-        
-        Module updatedModule = new Module(moduleCode, newModuleName, newTeacher, 
-                moduleCredits, newMaxCapacity, newTimeSlots);
-        
-        loggedInAdmin.updateModule(updatedModule);
+
+        loggedInAdmin.updateModule(moduleCode, newModuleName, newTeacher, newMaxCapacity, newTimeSlots);
     }
 
     private boolean validateInputs() {

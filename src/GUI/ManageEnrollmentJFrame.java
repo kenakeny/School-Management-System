@@ -1,6 +1,8 @@
 package GUI;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import schoolmanagement.*;
 import javax.swing.*;
 import schoolmanagement.Module;
@@ -15,39 +17,48 @@ import schoolmanagement.Module;
  */
 public class ManageEnrollmentJFrame extends javax.swing.JFrame {
 private Student s;
+    // Same order as the items in moduleCombo and AvailableModules.
+    private final List<Enrollment> enrolled = new ArrayList<>();
+    private final List<Module> available = new ArrayList<>();
     /**
      * Creates new form ManagEnrollmentJFrame
      */
 public ManageEnrollmentJFrame(Student S) {
-this.s= S;
-initComponents();
+    this.s= S;
+    initComponents();
+    refreshChoices();
+}
 
-  ArrayList<String> enrolledModuleNames = new ArrayList<>();
-for (Enrollment enrollment : Enrollment.getAllEnrollments()) {
-    if (enrollment.getStudent().getEmail().equals(s.getEmail())) {
-        enrolledModuleNames.add(enrollment.getModule().getModuleName());
+private void refreshChoices() {
+    enrolled.clear();
+    available.clear();
+    enrolled.addAll(s.getEnrollments());
+
+    DefaultComboBoxModel<String> enrolledModel = new DefaultComboBoxModel<>();
+    Set<String> codes = new HashSet<>();
+    for (Enrollment enrollment : enrolled) {
+        Module module = enrollment.getModule();
+        codes.add(module.getModuleCode());
+        enrolledModel.addElement(module.getModuleCode() + " - " + module.getModuleName());
     }
-}
+    moduleCombo.setModel(enrolledModel);
 
-// (currently enrolled modules)
-DefaultComboBoxModel<String> enrolledModel = new DefaultComboBoxModel<>();
-for (String name : enrolledModuleNames) {
-    enrolledModel.addElement(name);
-}
-moduleCombo.setModel(enrolledModel);
-
-// (modules NOT yet enrolled)
-DefaultComboBoxModel<String> availableModel = new DefaultComboBoxModel<>();
-for (Module module : Module.getAllModules()) {
-    if (!enrolledModuleNames.contains(module.getModuleName())) {
-        availableModel.addElement(module.getModuleName());
+    DefaultComboBoxModel<String> availableModel = new DefaultComboBoxModel<>();
+    for (Module module : Module.getAllModules()) {
+        if (!codes.contains(module.getModuleCode())) {
+            available.add(module);
+            availableModel.addElement(module.getModuleCode() + " - " + module.getModuleName());
+        }
     }
+    AvailableModules.setModel(availableModel);
+    showTimeSlots();
 }
-AvailableModules.setModel(availableModel);
-timeSlotCombo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "9-11", "11-1", "1-3" }));
 
-
-
+private void showTimeSlots() {
+    int index = AvailableModules.getSelectedIndex();
+    String[] slots = index >= 0 && index < available.size()
+            ? available.get(index).getTimeSlots() : new String[0];
+    timeSlotCombo.setModel(new javax.swing.DefaultComboBoxModel<>(slots));
 }
 
     public ManageEnrollmentJFrame() {
@@ -202,7 +213,7 @@ timeSlotCombo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "9-
 
         getContentPane().add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(100, 60, 630, 500));
 
-        Image.setIcon(new javax.swing.ImageIcon(getClass().getResource("/GUIPackage/Images/schoolc_800x600.jpg"))); // NOI18N
+        Image.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/schoolc.jpg"))); // NOI18N
         getContentPane().add(Image, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 6, 800, 600));
 
         jMenu1.setText("MainMenu");
@@ -224,53 +235,30 @@ timeSlotCombo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "9-
     }// </editor-fold>//GEN-END:initComponents
 
     private void UpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_UpdateActionPerformed
-      String oldModule = (String) moduleCombo.getSelectedItem();
-String newModuleName = (String) AvailableModules.getSelectedItem();
-String timeSlot = (String) timeSlotCombo.getSelectedItem(); 
-
-if (oldModule != null && newModuleName != null) {
-    Enrollment toUpdate = null;
-
-    // Find the matching enrollment to update
-    for (Enrollment enrollment : Enrollment.getAllEnrollments()) {
-        if (enrollment.getStudent().getEmail().equals(s.getEmail()) &&
-            enrollment.getModule().getModuleName().equals(oldModule)) {
-            toUpdate = enrollment;
-            break;
+        int from = moduleCombo.getSelectedIndex();
+        int to = AvailableModules.getSelectedIndex();
+        if (from < 0 || to < 0) {
+            JOptionPane.showMessageDialog(this, "Please select both modules.");
+            return;
         }
-    }
-
-    if (toUpdate != null) {
-        // Find the new module by name
-        Module newModule = null;
-        for (Module module : Module.getAllModules()) {
-            if (module.getModuleName().equals(newModuleName)) {
-                newModule = module;
-                break;
-            }
+        Enrollment enrollment = enrolled.get(from);
+        if (!enrollment.getMarks().isEmpty() && JOptionPane.showConfirmDialog(this,
+                "Switching modules discards your marks in " + enrollment.getModule().getModuleName() + ". Continue?",
+                "Confirm", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+            return;
         }
-
-        if (newModule != null) {
-            toUpdate.setModule(newModule);
-            if (timeSlot != null && !timeSlot.equals("Choose Time slot")) {
-                toUpdate.setTimeSlot(timeSlot);
-            }
-            Enrollment.saveEnrollmentsToFile();
-            JOptionPane.showMessageDialog(this, "Enrollment updated successfully!");
-        } else {
-            JOptionPane.showMessageDialog(this, "New module not found.");
+        try {
+            enrollment.changeModule(available.get(to), (String) timeSlotCombo.getSelectedItem());
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            return;
         }
-    } else {
-        JOptionPane.showMessageDialog(this, "Original enrollment not found.");
-    }
-} else {
-    JOptionPane.showMessageDialog(this, "Please select both modules.");
-}
-// TODO add your handling code here:
+        JOptionPane.showMessageDialog(this, "Enrollment updated successfully!");
+        refreshChoices();
     }//GEN-LAST:event_UpdateActionPerformed
 
     private void AvailableModulesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_AvailableModulesActionPerformed
-        // TODO add your handling code here:
+        showTimeSlots();
     }//GEN-LAST:event_AvailableModulesActionPerformed
 
     private void moduleComboActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_moduleComboActionPerformed
@@ -282,27 +270,12 @@ if (oldModule != null && newModuleName != null) {
     }//GEN-LAST:event_timeSlotComboActionPerformed
 
     private void RemoveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_RemoveActionPerformed
-String selectedModule = (String) moduleCombo.getSelectedItem();
-    if (selectedModule != null) {
-        Enrollment toRemove = null;
-        for (Enrollment enrollment : Enrollment.getAllEnrollments()) {
-            if (enrollment.getStudent().getEmail().equals(s.getEmail()) &&
-                enrollment.getModule().getModuleName().equals(selectedModule)) {
-                toRemove = enrollment;
-                break;
-            }
-        }
-
-        if (toRemove != null) {
-            Enrollment.getAllEnrollments().remove(toRemove);
-            Enrollment.saveEnrollmentsToFile();
+        int index = moduleCombo.getSelectedIndex();
+        if (index >= 0) {
+            s.cancelEnrollment(enrolled.get(index));
             JOptionPane.showMessageDialog(this, "Enrollment removed successfully!");
-        } else {
-            JOptionPane.showMessageDialog(this, "Could not find selected enrollment.");
+            refreshChoices();
         }
-    }
-
-        // TODO add your handling code here:
     }//GEN-LAST:event_RemoveActionPerformed
 
     private void jMenu1MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jMenu1MouseClicked

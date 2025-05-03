@@ -48,6 +48,7 @@ public class AddModuleJFrame extends javax.swing.JFrame {
         });
     }
     
+   /** Throws rather than returning, so the caller never reports success for a rejected module. */
    private void saveModule() throws ModuleAlreadyExistsException {
         String moduleCode = moduleCodeField.getText().trim();
         String moduleName = moduleNameField.getText().trim();
@@ -62,45 +63,12 @@ public class AddModuleJFrame extends javax.swing.JFrame {
 
         String[] timeSlots = selectedTimeSlots.toArray(new String[0]);
 
-        
-        Teacher moduleTeacher = null;
-        for (Teacher t : Teacher.getAllTeachers()) {
-            if (t.getEmail().equals(teacherEmail)) {
-                moduleTeacher = t;
-                break;
-            }
-        }
 
+        Teacher moduleTeacher = Teacher.findByEmail(teacherEmail);
         if (moduleTeacher == null) {
-            JOptionPane.showMessageDialog(this, "Teacher not found!", "Error", JOptionPane.ERROR_MESSAGE);
-            return;
+            throw new IllegalArgumentException("Teacher not found!");
         }
-
-        try {
-            
-            Module.loadModulesFromFile();
-
-            
-            for (Module m : Module.getAllModules()) {
-                if (m.getModuleCode().equalsIgnoreCase(moduleCode)) {
-                    throw new ModuleAlreadyExistsException();
-                }
-            }
-
-            
-            new Module(moduleCode, moduleName, moduleTeacher, moduleCredits, maxCapacity, timeSlots);
-
-            
-            Module.saveModulesToFile();
-            
-        } catch (ModuleAlreadyExistsException e) {
-            throw e; 
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, 
-                "Error during file operations: " + e.getMessage(), 
-                "File Error", JOptionPane.ERROR_MESSAGE);
-            throw e; 
-        }
+        loggedInAdmin.addModule(moduleCode, moduleName, moduleTeacher, moduleCredits, maxCapacity, timeSlots);
     }
 
    private boolean validateInputs() {

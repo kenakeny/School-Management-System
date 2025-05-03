@@ -134,7 +134,7 @@ private Student s;
 
         getContentPane().add(jPanel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 60, 510, 410));
 
-        jLabel1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/GUIPackage/Images/schoolc_800x600.jpg"))); // NOI18N
+        jLabel1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/images/schoolc.jpg"))); // NOI18N
         jLabel1.setPreferredSize(new java.awt.Dimension(800, 600));
         getContentPane().add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 10, 600, 500));
 

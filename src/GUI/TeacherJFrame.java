@@ -32,7 +32,6 @@ import schoolmanagement.Module;
  * @author user
  */
 public class TeacherJFrame extends javax.swing.JFrame {
-private static Teacher teacher = new Teacher("omar", 10, "what","is","this","bullshit");
 private static ArrayList<Teacher> teachersList = new ArrayList<>();
 private static final String DATA_FILE = "teachers.dat";
 private javax.swing.JTextArea txtOutputArea;  
@@ -71,20 +70,6 @@ private static final String filename = "teachers.txt";
     txtOutputArea = new javax.swing.JTextArea();
     JScrollPane scrollPane = new JScrollPane(txtOutputArea);
     getContentPane().add(scrollPane, BorderLayout.CENTER);
-    
-    Teacher.loadTeachersFromFile();
-    
-    
-    ViewProfile.addActionListener(e -> ViewProfileActionPerformed(e));
-    Enroll.addActionListener(e -> EnrollActionPerformed(e));
-    jButton5.addActionListener(e -> jButton5ActionPerformed(e));
-    jButton7.addActionListener(e -> {
-        Teacher.saveTeachersToFile();
-        jButton7ActionPerformed(e); 
-    });
- 
- 
- 
  }
     /**
      * This method is called from within the constructor to initialize the form.
@@ -480,6 +465,11 @@ JDialog assessmentDialog = new JDialog(this, "Assign Assessment", true);
     JButton saveButton = new JButton("Save");
     saveButton.addActionListener(e -> {
         try {
+            if (moduleComboBox.getSelectedItem() == null) {
+                JOptionPane.showMessageDialog(assessmentDialog,
+                        "There is no module to add an assessment to", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
             String selectedModuleCode = moduleComboBox.getSelectedItem().toString().split(" - ")[0];
             Module selectedModule = null;
             
@@ -509,8 +499,14 @@ JDialog assessmentDialog = new JDialog(this, "Assign Assessment", true);
                 }
                 
                 Assessment newAssessment = new Assessment(assessmentName, assessmentType, maxGrade);
-                selectedModule.addAssessment(newAssessment);
-                
+                if (!selectedModule.addAssessment(newAssessment)) {
+                    JOptionPane.showMessageDialog(assessmentDialog,
+                            "That name is already used, or the module's assessments would exceed 100 marks",
+                            "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                Module.saveModulesToFile();
+
                 JOptionPane.showMessageDialog(assessmentDialog, 
                         "Assessment added successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
                 assessmentDialog.dispose();
@@ -639,47 +635,9 @@ profileDialog.setVisible(true);
     }//GEN-LAST:event_studentNameActionPerformed
 
     private void jButton7ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton7ActionPerformed
-this.dispose(); // Close the teacher window
+        Teacher.saveTeachersToFile();
+        this.dispose(); // Close the teacher window
     }//GEN-LAST:event_jButton7ActionPerformed
-
-    /**
-     * @param args the command line arguments
-     */
-    public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ClassNotFoundException ex) {
-            java.util.logging.Logger.getLogger(TeacherJFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (InstantiationException ex) {
-            java.util.logging.Logger.getLogger(TeacherJFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (IllegalAccessException ex) {
-            java.util.logging.Logger.getLogger(TeacherJFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
-            java.util.logging.Logger.getLogger(TeacherJFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        }
-        //</editor-fold>
-        //</editor-fold>
-        //</editor-fold>
-        //</editor-fold>
-
-        /* Create and display the form */
-        java.awt.EventQueue.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-              new TeacherJFrame(teacher).setVisible(true);
-            }
-        });
-    }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton Enroll;
@@ -735,7 +693,7 @@ this.dispose(); // Close the teacher window
             JTextField markField = new JTextField();
             Double currentMark = enrollment.getMarks().get(assessment);
             if (currentMark != null) {
-                markField.setText(String.format("%.1f", currentMark));
+                markField.setText(String.valueOf(currentMark));
             }
             markFields.add(markField);
             formPanel.add(markField);
@@ -750,33 +708,39 @@ this.dispose(); // Close the teacher window
     
     JButton saveButton = new JButton("Save");
     saveButton.addActionListener(e -> {
-        try {
-            for (int i = 0; i < assessments.size(); i++) {
-                Assessment assessment = assessments.get(i);
-                String markText = markFields.get(i).getText().trim();
-                
-                if (!markText.isEmpty()) {
-                    double mark = Double.parseDouble(markText);
-                    if (mark < 0 || mark > assessment.getGradeMax()) {
-                        JOptionPane.showMessageDialog(marksDialog,
-                            "Mark must be between 0 and " + assessment.getGradeMax(),
-                            "Error", JOptionPane.ERROR_MESSAGE);
-                        return;
-                    }
-                    enrollment.setMarks(assessment, mark);
-                }
+        // Check every field before recording any, so one bad value leaves all marks unchanged.
+        Double[] entered = new Double[assessments.size()];
+        for (int i = 0; i < entered.length; i++) {
+            String text = markFields.get(i).getText().trim();
+            if (text.isEmpty()) {
+                continue;
             }
-            
-            JOptionPane.showMessageDialog(marksDialog,
-                "Marks saved successfully!",
-                "Success", JOptionPane.INFORMATION_MESSAGE);
-            marksDialog.dispose();
-            
-        } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(marksDialog,
-                "Please enter valid numbers for all marks",
-                "Error", JOptionPane.ERROR_MESSAGE);
+            Assessment assessment = assessments.get(i);
+            double mark;
+            try {
+                mark = Double.parseDouble(text);
+            } catch (NumberFormatException ex) {
+                mark = Double.NaN;
+            }
+            if (!(mark >= 0 && mark <= assessment.getGradeMax())) {
+                JOptionPane.showMessageDialog(marksDialog,
+                    assessment.getAssessmentName() + ": enter a number between 0 and " + assessment.getGradeMax(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            entered[i] = mark;
         }
+        for (int i = 0; i < entered.length; i++) {
+            if (entered[i] != null) {
+                enrollment.setMarks(assessments.get(i), entered[i]);
+            }
+        }
+        enrollment.calculateFinalGrade();
+        Enrollment.saveEnrollmentsToFile();
+        JOptionPane.showMessageDialog(marksDialog,
+            "Marks saved successfully!",
+            "Success", JOptionPane.INFORMATION_MESSAGE);
+        marksDialog.dispose();
     });
     buttonPanel.add(saveButton);
 

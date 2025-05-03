@@ -4,12 +4,16 @@
  */
 package GUI;
 
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.JOptionPane;
 import schoolmanagement.*;
+import schoolmanagement.Module;
 
 
 public class EnrollinModuleJFrame extends javax.swing.JFrame {
 private Student s;
+    private final List<Module> available = new ArrayList<>();  // same order as moduleCombo
 
     public EnrollinModuleJFrame() {
         initComponents();
@@ -17,28 +21,21 @@ private Student s;
 public EnrollinModuleJFrame(Student S) {
         initComponents();
         this.s = S;
-        
-        
+        moduleCombo.removeAllItems();  // drop the form designer's placeholder item
+
         // Add only modules that the student isn't already enrolled in
-        for (schoolmanagement.Module m : schoolmanagement.Module.getAllModules()) {
-            boolean isEnrolled = false;
-            
-            // Check if student is already enrolled in this module
-            for (schoolmanagement.Enrollment e : schoolmanagement.Enrollment.getAllEnrollments()) {
-                if (e.getStudent().getEmail().equals(s.getEmail()) && 
-                    e.getModule().getModuleName().equals(m.getModuleName())) {
-                    isEnrolled = true;
-                    break;
-                }
-            }
-            
-            // Only add modules that the student is not enrolled in
-            if (!isEnrolled) {
-                moduleCombo.addItem(m.getModuleName());
+        List<String> enrolledCodes = new ArrayList<>();
+        for (Enrollment e : s.getEnrollments()) {
+            enrolledCodes.add(e.getModule().getModuleCode());
+        }
+        for (Module m : Module.getAllModules()) {
+            if (!enrolledCodes.contains(m.getModuleCode())) {
+                available.add(m);
+                moduleCombo.addItem(m.getModuleCode() + " - " + m.getModuleName());
             }
         }
-        
-        if (moduleCombo.getItemCount() == 1) {
+
+        if (available.isEmpty()) {
             moduleCombo.addItem("No available modules");
             jButton1.setEnabled(false);
         }
@@ -144,62 +141,26 @@ public EnrollinModuleJFrame(Student S) {
     }//GEN-LAST:event_moduleComboActionPerformed
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-  if (moduleCombo.getItemCount() == 0 || moduleCombo.getSelectedItem().equals("No available modules")) {
-            JOptionPane.showMessageDialog(null, "No modules available for enrollment.", "Error", JOptionPane.ERROR_MESSAGE);
+        int index = moduleCombo.getSelectedIndex();
+        if (index < 0 || index >= available.size()) {
+            JOptionPane.showMessageDialog(this, "No modules available for enrollment.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        
-        String moduleName = moduleCombo.getSelectedItem().toString();
-        schoolmanagement.Module foundModule = null;
-
-        // Find the selected module
-        for (schoolmanagement.Module m : schoolmanagement.Module.getAllModules()) {
-            if (m.getModuleName().equals(moduleName)) {
-                foundModule = m;
-                break;
-            }
-        }
-
-        //  show an error
-        if (foundModule == null) {
-            JOptionPane.showMessageDialog(null, "Module not found.", "Error", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
+        Module module = available.get(index);
         try {
-            // Count how many modules this student is enrolled in
-            int enrollmentCount = 0;
-            for (schoolmanagement.Enrollment e : schoolmanagement.Enrollment.getAllEnrollments()) {
-                if (e.getStudent().getEmail().equals(s.getEmail())) {
-                    enrollmentCount++;
-                }
+            String[] slots = module.getTimeSlots();
+            if (slots.length == 0) {
+                throw new IllegalArgumentException("No time slots available for this module.");
             }
-
-            // Check if student is already at max enrollment (6 modules)
-            if (enrollmentCount >= 6) {
-                throw new IllegalArgumentException("Student cannot enroll in more than 6 modules.");
-            } else {
-                String selectedTimeSlot = foundModule.getTimeSlots()[0]; 
-                
-                // Check if a time slot is available
-                if (selectedTimeSlot == null || selectedTimeSlot.isEmpty()) {
-                    throw new IllegalArgumentException("No time slots available for this module.");
-                }
-                
-                // Create a new enrollment
-                Enrollment e = new Enrollment(s, foundModule, selectedTimeSlot);
-                Enrollment.saveEnrollmentsToFile();
-                JOptionPane.showMessageDialog(null, "Enrollment successful in " + moduleName + " at time " + selectedTimeSlot, 
-                                           "Success", JOptionPane.INFORMATION_MESSAGE);
-                StudentJFrame red = new StudentJFrame(s);
-        red.setVisible(true);
-
-                this.dispose();
-            }
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(null, "Error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            // The constructor enforces capacity, duplicates and the module limit, then saves.
+            new Enrollment(s, module, slots[0]);
+            JOptionPane.showMessageDialog(this, "Enrollment successful in " + module.getModuleName() + " at time " + slots[0],
+                    "Success", JOptionPane.INFORMATION_MESSAGE);
+            new StudentJFrame(s).setVisible(true);
+            this.dispose();
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
-// TODO add your handling code here:
     }//GEN-LAST:event_jButton1ActionPerformed
 
     private void jMenu1MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jMenu1MouseClicked

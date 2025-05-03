@@ -1,5 +1,6 @@
 package GUI;
 
+import Exceptions.ModuleNotFoundException;
 import schoolmanagement.*;
 import schoolmanagement.Module;
 import javax.swing.*;
@@ -52,7 +53,7 @@ public class RemoveModuleJFrame extends javax.swing.JFrame {
 
     Module.loadModulesFromFile();
 
-    moduleToRemove = findModuleByCode(moduleCode);
+    moduleToRemove = Module.findByCode(moduleCode);
 
     if (moduleToRemove == null) {
         moduleDetailsArea.setText("Module not found.");
@@ -87,16 +88,16 @@ public class RemoveModuleJFrame extends javax.swing.JFrame {
     if (moduleToRemove == null) return;
 
     int confirm = JOptionPane.showConfirmDialog(this,
-            "Are you sure you want to remove this module?\nThis action cannot be undone.",
+            "Are you sure you want to remove this module?\n"
+                    + Enrollment.numberofStudents(moduleToRemove) + " enrollment(s) and their marks will be deleted.\n"
+                    + "This action cannot be undone.",
             "Confirm Removal",
             JOptionPane.YES_NO_OPTION,
             JOptionPane.WARNING_MESSAGE);
 
     if (confirm == JOptionPane.YES_OPTION) {
         try {
-            Module.getAllModules().remove(moduleToRemove);
-
-            Module.saveModulesToFile();
+            Admin.removeModule(moduleToRemove);
 
             JOptionPane.showMessageDialog(this,
                     "Module removed successfully!",
@@ -106,22 +107,13 @@ public class RemoveModuleJFrame extends javax.swing.JFrame {
             moduleDetailsArea.setText("");
             moduleToRemove = null;
             removeModuleButton.setEnabled(false);
-        } catch (Exception ex) {
+        } catch (ModuleNotFoundException ex) {
             JOptionPane.showMessageDialog(this,
                     "Error removing module: " + ex.getMessage(),
                     "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 }
-    
-    public static Module findModuleByCode(String moduleCode) {
-        for (Module module : Module.getAllModules()) {
-            if (module.getModuleCode().equals(moduleCode)) {
-                return module;
-            }
-        }
-        return null;
-    }
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents

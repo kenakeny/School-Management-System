@@ -5,12 +5,15 @@
 package schoolmanagement;
 import java.io.*;
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class Assessment implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private String assessmentName;
     private String assessmentType;
     private int gradeMax;
-    private final static String filename = "Assessment.txt"; 
+    private final static String filename = "assessment.txt";
     public static ArrayList<Assessment> assessmentList = new ArrayList<>();
 
     public Assessment() {
@@ -20,49 +23,26 @@ public class Assessment implements Serializable {
     }
 
     public Assessment(String assessmentName, String assessmentType, int maxGrade) {
-        try {
-            if (maxGrade < 0) {
-                throw new Exception("Grade max cannot be negative.");
-            }
-            this.assessmentName = assessmentName;
-            this.assessmentType = assessmentType;
-            this.gradeMax = maxGrade;
-        } catch (Exception e) {
-            System.out.println(e);
+        if (assessmentName == null || assessmentName.isBlank()) {
+            throw new IllegalArgumentException("Assessment name cannot be empty.");
         }
+        this.assessmentName = assessmentName.trim();
+        setAssessmentType(assessmentType);
+        setGradeMax(maxGrade);
     }
 
     public void setGradeMax(int max) {
-        try {
-            if (max < 0) {
-                throw new Exception("Grade max cannot be negative.");
-            }
-            gradeMax = max;
-        } catch (Exception e) {
-            System.out.println(e);
+        if (max < 0 || max > 100) {
+            throw new IllegalArgumentException("Grade max must be between 0 and 100.");
         }
-    }
-
-    public void setAssessmentName(String name) {
-        try {
-            if (name == null) {
-                throw new Exception("Assessment name cannot be empty.");
-            }
-            assessmentName = name;
-        } catch (Exception e) {
-            System.out.println(e);
-        }
+        gradeMax = max;
     }
 
     public void setAssessmentType(String type) {
-        try {
-            if (type == null) {
-                throw new Exception("Assessment type cannot be empty.");
-            }
-            assessmentType = type;
-        } catch (Exception e) {
-            System.out.println(e);
+        if (type == null) {
+            throw new IllegalArgumentException("Assessment type cannot be empty.");
         }
+        assessmentType = type;
     }
 
     public int getGradeMax() {
@@ -77,27 +57,29 @@ public class Assessment implements Serializable {
         return assessmentType;
     }
 
-   
-    public static void saveAssessmentsToFile() {
-        try {
-            ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(filename));
-            oos.writeObject(assessmentList);
-            oos.close();
-            System.out.println("Assessments saved to " + filename);
-        } catch (Exception e) {
-            System.out.println("Error saving assessments: " + e);
-        }
+    // Names are unique within a module, ignoring case. Marks are keyed by assessment, and the
+    // copies loaded from different files must still match, so the name is the identity.
+    // There is deliberately no name setter.
+    private String key() {
+        return assessmentName.toLowerCase(Locale.ROOT);
     }
 
-    
+    @Override
+    public boolean equals(Object obj) {
+        return this == obj || obj instanceof Assessment && key().equals(((Assessment) obj).key());
+    }
+
+    @Override
+    public int hashCode() {
+        return key().hashCode();
+    }
+
+    public static void saveAssessmentsToFile() {
+        DataStore.save(filename, assessmentList);
+    }
+
+
     public static void readAssessmentsFromFile() {
-        try {
-            ObjectInputStream ois = new ObjectInputStream(new FileInputStream(filename));
-            assessmentList = (ArrayList<Assessment>) ois.readObject();
-            ois.close();
-            System.out.println("Assessments read from " + filename);
-        } catch (Exception e) {
-            System.out.println("Error reading assessments: " + e);
-        }
+        assessmentList = DataStore.loadList(filename);
     }
 }

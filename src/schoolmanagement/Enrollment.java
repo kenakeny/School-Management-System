@@ -3,87 +3,111 @@ import java.util.*;
 import java.io.*;
 
 public class Enrollment implements Serializable {
+    public static final int MAX_MODULES_PER_STUDENT = 6;
+
+    // student and module are saved copies; the getters resolve them to the current records.
     private Student student;
     private Module module;
     private String timeSlot;
     private HashMap<Assessment, Double> marks;
     private float finalGrade;
     private static ArrayList<Enrollment> enrollments = new ArrayList<>();
+    private static boolean loaded;
     private static final String filename = "enrollment.txt";
-    private static final long serialVersionUID = 1L;  // Added for serialization 
+    private static final long serialVersionUID = 1L;  // Added for serialization
 
-   public Enrollment(Student student, Module module, String timeSlot) {
-    try {
+    /** Creates, registers and saves the enrollment; throws IllegalArgumentException if it is not allowed. */
+    public Enrollment(Student student, Module module, String timeSlot) {
+        String problem = problemWith(student, module, timeSlot);
+        if (problem != null) {
+            throw new IllegalArgumentException(problem);
+        }
         this.student = student;
         this.module = module;
         this.timeSlot = timeSlot;
         this.marks = new HashMap<>();
+        getAllEnrollments().add(this);
+        saveEnrollmentsToFile();
+    }
 
-        boolean enrollmentExists = false;
+    /** Why this enrollment is not allowed, or null if it is. */
+    public static String problemWith(Student student, Module module, String timeSlot) {
+        if (student == null || module == null) {
+            return "A student and a module are required.";
+        }
+        int count = 0;
         for (Enrollment e : getAllEnrollments()) {
-            if (e.getStudent().getEmail().equals(student.getEmail()) && 
-                e.getModule().getModuleCode().equals(module.getModuleCode())) {
-                enrollmentExists = true;
-                System.out.println("Error: Enrollment already exists.");
-                break;
+            if (student.hasEmail(e.student.getEmail())) {
+                if (e.module.getModuleCode().equals(module.getModuleCode())) {
+                    return "Already enrolled in this module.";
+                }
+                count++;
             }
         }
-
-        if (!enrollmentExists) {
-            enrollments.add(this);
-            saveEnrollmentsToFile();
-            System.out.println("Enrollment created successfully.");
+        if (count >= MAX_MODULES_PER_STUDENT) {
+            return "A student cannot enroll in more than " + MAX_MODULES_PER_STUDENT + " modules.";
         }
-
-    } catch (Exception e) {
-        System.out.println("Error during enrollment creation: " + e.getMessage());
+        if (!offers(module, timeSlot)) {
+            return module.getModuleCode() + " is not offered at " + timeSlot + ".";
+        }
+        if (numberofStudents(module) >= module.getMaxCapacity()) {
+            return module.getModuleCode() + " is full.";
+        }
+        return null;
     }
-}
+
+    private static boolean offers(Module module, String timeSlot) {
+        return Arrays.asList(module.getTimeSlots()).contains(timeSlot);
+    }
+
+    /** Changes the time slot and/or module. Marks belong to a module, so switching discards them. */
+    public void changeModule(Module newModule, String newTimeSlot) {
+        if (newModule == null || !offers(newModule, newTimeSlot)) {
+            throw new IllegalArgumentException("That module is not offered at " + newTimeSlot + ".");
+        }
+        if (!newModule.getModuleCode().equals(module.getModuleCode())) {
+            // Same rules as a new enrollment, except that the student's module count does not change.
+            for (Enrollment e : getAllEnrollments()) {
+                if (e != this && e.student.getEmail().equals(student.getEmail())
+                        && e.module.getModuleCode().equals(newModule.getModuleCode())) {
+                    throw new IllegalArgumentException("Already enrolled in this module.");
+                }
+            }
+            if (numberofStudents(newModule) >= newModule.getMaxCapacity()) {
+                throw new IllegalArgumentException(newModule.getModuleCode() + " is full.");
+            }
+            getMarks().clear();
+            finalGrade = 0;
+        }
+        module = newModule;
+        timeSlot = newTimeSlot;
+        saveEnrollmentsToFile();
+    }
 
     public void setStudent(Student student) {
         this.student = student;
     }
 
-    public void setModule(Module module) {
-        this.module = module;
-    }
-
-    public void setTimeSlot(String timeSlot) {
-        this.timeSlot = timeSlot;
-    }
-
-    public void setMarks(Assessment assessment, double mark) {
-        if (this.marks == null) {
-            this.marks = new HashMap<>();
+    /** Records a mark; returns false unless it is between 0 and the assessment's maximum. */
+    public boolean setMarks(Assessment assessment, double mark) {
+        ArrayList<Assessment> offered = getModule().getAllAssessments();
+        int index = offered.indexOf(assessment);
+        // Written this way round so that NaN is rejected too.
+        if (index < 0 || !(mark >= 0 && mark <= offered.get(index).getGradeMax())) {
+            return false;
         }
-        
-        // Calculate current total marks
-        double currentTotal = 0;
-        for (Map.Entry<Assessment, Double> entry : marks.entrySet()) {
-            currentTotal += entry.getValue();
-        }
-        
-        // Check if adding this mark would exceed 100
-        if (currentTotal + mark > 100) {
-            System.out.println("Error: Total marks cannot exceed 100.");
-            System.out.println("Current marks total: " + currentTotal);
-            return;
-        }
-        
-        // Only add mark if it's within the assessment's maximum grade
-        if (mark <= assessment.getGradeMax()) {
-            this.marks.put(assessment, mark);
-        } else {
-            System.out.println("Error: Mark exceeds assessment maximum grade of " + assessment.getGradeMax());
-        }
+        getMarks().put(offered.get(index), mark);
+        return true;
     }
 
     public Student getStudent() {
-        return student;
+        Student current = Student.findByEmail(student.getEmail());
+        return current != null ? current : student;
     }
 
     public Module getModule() {
-        return module;
+        Module current = Module.findByCode(module.getModuleCode());
+        return current != null ? current : module;
     }
 
     public String getTimeSlot() {
@@ -91,12 +115,15 @@ public class Enrollment implements Serializable {
     }
 
     public HashMap<Assessment, Double> getMarks() {
+        if (marks == null) {
+            marks = new HashMap<>();
+        }
         return marks;
     }
 
     public static ArrayList<Enrollment> getAllEnrollments() {
-        // Ensure enrollments are loaded from file if the list is empty
-        if (enrollments.isEmpty()) {
+        // A flag rather than isEmpty(): an emptied list must not be re-read from disk.
+        if (!loaded) {
             loadEnrollmentsFromFile();
         }
         return enrollments;
@@ -112,9 +139,24 @@ public class Enrollment implements Serializable {
         finalGrade = (float)total;
         return finalGrade;
     }
-    
+
     public float getFinalGrade() {
         return finalGrade;
+    }
+
+    /** Score out of 100 to two decimals, or NaN until every assessment of the module is marked. */
+    public double getPercentage() {
+        double earned = 0;
+        int max = 0;
+        for (Assessment a : getModule().getAllAssessments()) {
+            Double mark = getMarks().get(a);
+            if (mark == null) {
+                return Double.NaN;
+            }
+            earned += mark;
+            max += a.getGradeMax();
+        }
+        return max == 0 ? Double.NaN : Math.round(earned * 10000 / max) / 100.0;
     }
 
     public void displayMarks() {
@@ -122,8 +164,8 @@ public class Enrollment implements Serializable {
             System.out.println("No marks recorded yet.");
             return;
         }
-        
-        System.out.println("Marks for " + student.getName() + " in " + module.getModuleName() + ":");
+
+        System.out.println("Marks for " + getStudent().getName() + " in " + getModule().getModuleName() + ":");
         for (Map.Entry<Assessment, Double> entry : marks.entrySet()) {
             System.out.println(entry.getKey().getAssessmentName() + ": " + entry.getValue());
         }
@@ -132,7 +174,7 @@ public class Enrollment implements Serializable {
     public static ArrayList<Student> getStudentsInTimeSlot(Module module, String timeSlot) {
         ArrayList<Student> students = new ArrayList<>();
         for (Enrollment e : getAllEnrollments()) {
-            if (e.getModule().equals(module) && e.getTimeSlot().equals(timeSlot)) {
+            if (e.module.getModuleCode().equals(module.getModuleCode()) && e.getTimeSlot().equals(timeSlot)) {
                 students.add(e.getStudent());
             }
         }
@@ -140,97 +182,56 @@ public class Enrollment implements Serializable {
     }
 
     public static boolean enrollStudentInTimeSlot(Student student, Module module, String timeSlot) {
-        // Check if student is already enrolled in this module
-        for (Enrollment e : getAllEnrollments()) {
-            if (e.getStudent().getEmail().equals(student.getEmail()) && 
-                e.getModule().getModuleCode().equals(module.getModuleCode())) {
-                System.out.println("Error: Student is already enrolled in this module.");
-                return false;
-            }
-        }
-        
-        // Count student's current enrollments
-        int currentEnrollments = 0;
-        for (Enrollment e : getAllEnrollments()) {
-            if (e.getStudent().getEmail().equals(student.getEmail())) {
-                currentEnrollments++;
-            }
-        }
-        
-        // Check if student already has maximum enrollments (6)
-        if (currentEnrollments >= 6) {
-            System.out.println("Error: Student cannot enroll in more than 6 modules.");
+        String problem = problemWith(student, module, timeSlot);
+        if (problem != null) {
+            System.out.println("Error: " + problem);
             return false;
         }
-
-        // Create new enrollment
         new Enrollment(student, module, timeSlot);
         System.out.println("Student enrolled successfully in time slot: " + timeSlot);
         return true;
     }
 
     public void editEnrollment(String newTimeSlot) {
-        this.timeSlot = newTimeSlot;
-        saveEnrollmentsToFile();  // Save changes to file
+        changeModule(getModule(), newTimeSlot);
         System.out.println("Enrollment updated: New timeslot is " + newTimeSlot);
     }
 
     public static int numberofStudents(Module m) {
         int counter = 0;
         for (Enrollment e : getAllEnrollments()) {
-            if (e.getModule().getModuleCode().equals(m.getModuleCode())) {
+            if (e.module.getModuleCode().equals(m.getModuleCode())) {
                 counter++;
             }
         }
         return counter;
     }
 
-    public static void saveEnrollmentsToFile() {
-        try {
-            File file = new File(filename);
-            FileOutputStream fos = new FileOutputStream(file);
-            ObjectOutputStream oos = new ObjectOutputStream(fos);
-            oos.writeObject(enrollments);
-            oos.close();
-            fos.close();
-            System.out.println("Enrollments saved to " + filename);
-        }
-        catch (IOException e) {
-            System.out.println("Error saving enrollments: " + e.getMessage());
+    static void removeModuleEnrollments(String moduleCode) {
+        if (getAllEnrollments().removeIf(e -> e.module.getModuleCode().equals(moduleCode))) {
+            saveEnrollmentsToFile();
         }
     }
 
-    public static void loadEnrollmentsFromFile() {
-        try {
-            File file = new File(filename);
-            if (!file.exists()) {
-                System.out.println("No enrollment file found. Starting with empty enrollment list.");
-                return;
-            }
-            
-            FileInputStream fis = new FileInputStream(file);
-            ObjectInputStream ois = new ObjectInputStream(fis);
-            enrollments = (ArrayList<Enrollment>) ois.readObject();
-            ois.close();
-            fis.close();
-            System.out.println("Enrollments loaded from " + filename + ": " + enrollments.size() + " records");
-        }
-        catch (IOException | ClassNotFoundException e) {
-            System.out.println("Error loading enrollments: " + e.getMessage());
-            
-        }
+    public static void saveEnrollmentsToFile() {
+        DataStore.save(filename, getAllEnrollments());
     }
-    
+
+    public static void loadEnrollmentsFromFile() {
+        enrollments = DataStore.loadList(filename);
+        loaded = true;
+    }
+
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (obj == null || getClass() != obj.getClass()) return false;
-        
+
         Enrollment other = (Enrollment) obj;
-        return this.student.getEmail().equals(other.student.getEmail()) && 
+        return this.student.getEmail().equals(other.student.getEmail()) &&
                this.module.getModuleCode().equals(other.module.getModuleCode());
     }
-    
+
     @Override
     public int hashCode() {
         return Objects.hash(student.getEmail(), module.getModuleCode());

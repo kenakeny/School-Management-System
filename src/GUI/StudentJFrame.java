@@ -412,8 +412,7 @@ private Student s;
     private void ManageAccountActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ManageAccountActionPerformed
         
      Manageacc newframe= new Manageacc();
-     newframe.setVisible(true);
-     this.dispose();
+     newframe.setVisible(true);  // this window stays open behind it
         // TODO add your handling code here:
     }//GEN-LAST:event_ManageAccountActionPerformed
 

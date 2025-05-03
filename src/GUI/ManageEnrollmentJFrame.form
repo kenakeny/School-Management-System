@@ -259,7 +259,7 @@
     <Component class="javax.swing.JLabel" name="Image">
       <Properties>
         <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
-          <Image iconType="3" name="/GUIPackage/Images/schoolc_800x600.jpg"/>
+          <Image iconType="3" name="/images/schoolc.jpg"/>
         </Property>
       </Properties>
       <Constraints>

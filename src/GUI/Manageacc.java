@@ -23,6 +23,10 @@ public class Manageacc extends javax.swing.JFrame {
     
     public Manageacc() {
         initComponents();
+        oldpass.setText("");  // drop the form designer's placeholder passwords
+        newpass.setText("");
+        confnewpass.setText("");
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);  // closing this must not exit the application
     }
 
     /**
@@ -574,22 +578,24 @@ public class Manageacc extends javax.swing.JFrame {
     }//GEN-LAST:event_oldpassActionPerformed
 
     private void updateinfoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_updateinfoMouseClicked
-        if(validateForm()){
-            if(Session.getCurrentUser() instanceof Student){
-                updateinfoS();
-                JOptionPane.showMessageDialog(null, "Information updated successfully!");
-            }
-            else{
-                if(Guardiancon.getText().isEmpty()){
-                updateinfo();
-                JOptionPane.showMessageDialog(null, "Information updated successfully!");
-                clearForm();
-                }
-                else{
-                    showError("Teachers and Admins dont have guardian contacts");
-                }
-            }
+        if (!validateForm()) {
+            return;
         }
+        Person user = Session.getCurrentUser();
+        if (!user.changeEmail(Email.getText().trim())) {
+            showError("That email belongs to another account");
+            return;
+        }
+        user.setName(Name.getText().trim());
+        user.setNumber(Phoneno.getText().trim());
+        user.setAge(calculateAge(DOB.getText().trim()));
+        user.setAddress(Address.getText().trim());
+        if (user instanceof Student) {
+            ((Student) user).setGuardContact(Guardiancon.getText().trim());
+        }
+        user.saveAccounts();
+        JOptionPane.showMessageDialog(this, "Information updated successfully!");
+        clearForm();
     }//GEN-LAST:event_updateinfoMouseClicked
 
     private void GuardianconActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_GuardianconActionPerformed
@@ -613,23 +619,22 @@ public class Manageacc extends javax.swing.JFrame {
     }//GEN-LAST:event_confnewpassMouseClicked
 
     private void confpasschangeMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_confpasschangeMouseClicked
-        char[] Oldpass = oldpass.getPassword();
-        String OLDpass = new String(Oldpass);
-        char[] Newpass = newpass.getPassword();
-        String NEWpass = new String(Newpass);
-        char[] Confnewpass = confnewpass.getPassword();
-        String CONFnewpass = new String(Confnewpass);
-        
-        if(OLDpass.equals(Session.getCurrentUser().getPassword())){
-            if(NEWpass.equals(CONFnewpass)){
-                Session.getCurrentUser().setPassword(NEWpass);
-            }
-            else{
-                showError("passwords don't match");
-            }
-        }
-        else{
+        Person user = Session.getCurrentUser();
+        String current = new String(oldpass.getPassword());
+        String replacement = new String(newpass.getPassword());
+        if (!current.equals(user.getPassword())) {
             showError("Current password is incorrect");
+        } else if (replacement.length() < 6) {
+            showError("Password must be at least 6 characters long");
+        } else if (!replacement.equals(new String(confnewpass.getPassword()))) {
+            showError("Passwords don't match");
+        } else {
+            user.setPassword(replacement);
+            user.saveAccounts();
+            oldpass.setText("");
+            newpass.setText("");
+            confnewpass.setText("");
+            JOptionPane.showMessageDialog(this, "Password changed successfully!");
         }
     }//GEN-LAST:event_confpasschangeMouseClicked
 
@@ -711,36 +716,6 @@ public class Manageacc extends javax.swing.JFrame {
             }
         });
     }   
-    private void updateinfoS() {
-        Student s = (Student)Session.getCurrentUser();
-        String name = Name.getText().trim();
-        String phone = Phoneno.getText().trim();
-        String dob = DOB.getText().trim();
-        String address = Address.getText().trim();
-        String email = Email.getText().trim();
-        String Guardiancontact = Guardiancon.getText();
-        s.setName(name);
-        s.setNumber(phone);
-        s.setAge(calculateAge(dob));
-        s.setAddress(address);
-        s.setEmail(email);
-        s.setGuardContact(Guardiancontact);
-        Student.saveStudentsToFile();
-    }
-    private void updateinfo() {
-        String name = Name.getText().trim();
-        String phone = Phoneno.getText().trim();
-        String dob = DOB.getText().trim();
-        String address = Address.getText().trim();
-        String email = Email.getText().trim();
-        Session.getCurrentUser().setName(name);
-        Session.getCurrentUser().setNumber(phone);
-        Session.getCurrentUser().setAge(calculateAge(dob));
-        Session.getCurrentUser().setAddress(address);
-        Session.getCurrentUser().setEmail(email);
-    Teacher.saveTeachersToFile();
-    Admin.saveِAdminsToFile(); 
-    }
     private boolean validateForm() {
 
         if (Name.getText().trim().isEmpty()) {
@@ -754,30 +729,44 @@ public class Manageacc extends javax.swing.JFrame {
             return false;
         }
         if (!phone.matches("\\d{11}")) {
-            showError("Phone number must be 10 digits");
+            showError("Phone number must be 11 digits");
             return false;
         }
-        
+
 
         if (!validateDateFormat(DOB.getText().trim())) {
             showError("Date must be in DD/MM/YYYY format");
             return false;
         }
-        
+        try {
+            calculateAge(DOB.getText().trim());
+        } catch (IllegalArgumentException e) {
+            showError(e.getMessage());
+            return false;
+        }
 
         if (Address.getText().trim().isEmpty()) {
             showError("Address cannot be empty");
             return false;
         }
-        if (Email.getText().trim().isEmpty()){
-            showError("email address can't be empty");
+        if (!Person.isValidEmail(Email.getText())) {
+            showError("Enter a valid email address");
+            return false;
+        }
+        boolean student = Session.getCurrentUser() instanceof Student;
+        if (student && Guardiancon.getText().trim().isEmpty()) {
+            showError("Guardian contact can't be empty");
+            return false;
+        }
+        if (!student && !Guardiancon.getText().trim().isEmpty()) {
+            showError("Teachers and Admins don't have guardian contacts");
             return false;
         }
         return true;
     }
-        
+
     private void showError(String message){
-        JOptionPane.showMessageDialog(null, message, "Error", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(this, message, "Error", JOptionPane.ERROR_MESSAGE);
     }
     private boolean validateDateFormat(String date) {
         if (date.isEmpty()) {

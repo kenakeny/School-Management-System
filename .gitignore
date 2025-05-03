@@ -7,3 +7,6 @@ nbproject/private/
 *.rar
 *.zip
 .DS_Store
+# left by the data store: interrupted saves and copies of unreadable files
+*.tmp
+*.corrupt

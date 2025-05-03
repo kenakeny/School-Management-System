@@ -22,7 +22,8 @@ public class SignupGuiTeacher extends javax.swing.JFrame {
   
     public SignupGuiTeacher() {
         initComponents();
-        
+        Password.setText("");  // the form designer's placeholder would pass validation
+        Passwordconf.setText("");
     }
 
     /**
@@ -797,16 +798,30 @@ public class SignupGuiTeacher extends javax.swing.JFrame {
             return false;
         }
         if (!phone.matches("\\d{11}")) {
-            showError("Phone number must be 10 digits");
+            showError("Phone number must be 11 digits");
             return false;
         }
-        
+
 
         if (!validateDateFormat(DOB.getText().trim())) {
             showError("Date must be in DD/MM/YYYY format");
             return false;
         }
-        
+        try {
+            calculateAge(DOB.getText().trim());
+        } catch (IllegalArgumentException e) {
+            showError(e.getMessage());
+            return false;
+        }
+        if (!Person.isValidEmail(Email.getText())) {
+            showError("Enter a valid email address");
+            return false;
+        }
+        if (Teacher.isEmailRegistered(Email.getText())) {
+            showError("That email is already registered");
+            return false;
+        }
+
 
         if (Address.getText().trim().isEmpty()) {
             showError("Address cannot be empty");

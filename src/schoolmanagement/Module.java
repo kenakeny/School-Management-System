@@ -13,69 +13,74 @@ import java.util.*;
 import java.io.*;
 
 public class Module implements Serializable {
+    // Value stored in the existing Module.txt; changing it would make saved data unreadable.
+    private static final long serialVersionUID = 0x5F8D4DD7934AFF72L;
+    private static final String[] DEFAULT_TIME_SLOTS = {"9-11", "11-1", "1-3"};
 
     private String moduleCode;
     private String moduleName;
     private Teacher moduleTeacher;
     private int moduleCredits;
     private int maxCapacity;
-    private String[] timeSlots = new String[3];
+    private String[] timeSlots;
     private ArrayList<Assessment> assessments;
+    private String department;  // null in files written before departments existed
     private static ArrayList<Module> modules = new ArrayList<>();
+    private static boolean loaded;
     private final static String filename="Module.txt";
-    public Module(String moduleCode, String moduleName, Teacher moduleTeacher, int moduleCredits, int maxCapacity) {
-        try {
-            this.moduleCode = moduleCode;
-            this.moduleName = moduleName;
-            this.moduleTeacher = moduleTeacher;
-            this.moduleCredits = moduleCredits;
-            this.maxCapacity = maxCapacity;
-            this.timeSlots = new String[]{ "9-11", "11-1", "1-3" };
-            this.assessments = new ArrayList<>();
 
-            for (Module m : modules) {
-                if (m.getModuleCode().equals(this.moduleCode) && m.getModuleName().equals(this.moduleName)) {
-                    throw new Exception("Error: Module already exists.");
-                }
-            }
-            modules.add(this);
-            System.out.println("Module created successfully.");
-        }
-        catch (Exception e) {
-            System.out.println(e);
-        }
+    public Module(String moduleCode, String moduleName, Teacher moduleTeacher, int moduleCredits, int maxCapacity) {
+        this(moduleCode, moduleName, moduleTeacher, moduleCredits, maxCapacity, DEFAULT_TIME_SLOTS);
     }
 
+    /** Creates and registers the module; throws IllegalArgumentException if it is invalid or the code is taken. */
     public Module(String moduleCode, String moduleName, Teacher moduleTeacher, int moduleCredits, int maxCapacity, String[] timeSlots) {
-        try {
-            this.moduleCode = moduleCode;
-            this.moduleName = moduleName;
-            this.moduleTeacher = moduleTeacher;
-            this.moduleCredits = moduleCredits;
-            this.maxCapacity = maxCapacity;
-            this.timeSlots = timeSlots;
-            this.assessments = new ArrayList<>();
-            
-            for (Module m : modules) {
-                if (m.getModuleCode().equals(this.moduleCode) && m.getModuleName().equals(this.moduleName)) {
-                    throw new Exception("Error: Enrollment already exists.");
+        if (moduleCode == null || moduleCode.isBlank()) {
+            throw new IllegalArgumentException("Module code cannot be empty.");
+        }
+        if (findByCode(moduleCode) != null) {
+            throw new IllegalArgumentException("Module " + moduleCode + " already exists.");
+        }
+        if (moduleCredits <= 0) {
+            throw new IllegalArgumentException("Credits must be a positive number.");
+        }
+        this.moduleCode = moduleCode.trim();
+        this.moduleCredits = moduleCredits;
+        this.assessments = new ArrayList<>();
+        update(moduleName, moduleTeacher, maxCapacity, timeSlots);
+        getAllModules().add(this);
+    }
+
+    /** Validates every value before changing any of them. */
+    void update(String name, Teacher teacher, int capacity, String[] slots) {
+        if (name == null || name.isBlank() || teacher == null || capacity <= 0 || slots == null || slots.length == 0) {
+            throw new IllegalArgumentException("A name, a teacher, a positive capacity and a time slot are required.");
+        }
+        this.moduleName = name.trim();
+        this.moduleTeacher = teacher;
+        this.maxCapacity = capacity;
+        this.timeSlots = slots.clone();
+    }
+
+    public static Module findByCode(String code) {
+        if (code != null) {
+            for (Module m : getAllModules()) {
+                if (m.moduleCode.equalsIgnoreCase(code.trim())) {
+                    return m;
                 }
             }
-
-            modules.add(this);
-            System.out.println("Enrollment created successfully.");
         }
-        catch (Exception e) {
-            System.out.println(e);
-        }
+        return null;
     }
 
     public String getModuleName() {
         return moduleName;
     }
 
+    /** The teacher's current account; the copy saved with the module can be out of date. */
     public Teacher getModuleTeacher() {
-        return moduleTeacher;
+        Teacher current = moduleTeacher == null ? null : Teacher.findByEmail(moduleTeacher.getEmail());
+        return current != null ? current : moduleTeacher;
     }
 
     public int getModuleCredits() {
@@ -90,7 +95,14 @@ public class Module implements Serializable {
         return moduleCode;
     }
 
+    public String getDepartment() {
+        return department == null ? "" : department;
+    }
+
     public static ArrayList<Module> getAllModules() {
+        if (!loaded) {
+            loadModulesFromFile();
+        }
         return modules;
     }
 
@@ -106,47 +118,38 @@ public class Module implements Serializable {
         this.moduleCredits = credits;
     }
 
-    public void setModuleCode(String moduleCode) {
-        this.moduleCode = moduleCode;
-    }
-
     public void setMaxCapacity(int maxCapacity) {
         this.maxCapacity = maxCapacity;
     }
 
-    public void printModuleDetails() {
-        System.out.println("Module: " + moduleName + " (" + moduleCode + ")");
-        System.out.println("Teacher: " + moduleTeacher.getName());
-        System.out.println("Credits: " + moduleCredits);
-        System.out.println("Max Students: " + maxCapacity);
-        System.out.println("Time Slots: " + timeSlots[0] + " " + timeSlots[1] + " " + timeSlots[2]);
-        System.out.println("Assessments: " + assessments);
+    public void setDepartment(String department) {
+        this.department = department == null ? "" : department.trim();
     }
 
-    public void addAssessment(Assessment assessment) {
-        try {
-            for (Assessment a : assessments) {
-                if (a.getAssessmentName().equalsIgnoreCase(assessment.getAssessmentName())) {
-                    throw new Exception("Error: An assessment with the name '" + assessment.getAssessmentName() + "' already exists in this module.");
-                }
-            }
+    public void printModuleDetails() {
+        System.out.println("Module: " + moduleName + " (" + moduleCode + ")");
+        System.out.println("Teacher: " + getModuleTeacher().getName());
+        System.out.println("Credits: " + moduleCredits);
+        System.out.println("Max Students: " + maxCapacity);
+        System.out.println("Time Slots: " + String.join(" ", timeSlots));
+        System.out.println("Assessments: " + assessments.size());
+    }
 
-            int g = assessment.getGradeMax();
-            for (Assessment a1 : assessments) {
-                g += a1.getGradeMax();
-            }
-
-            if (g > 100) {
-                throw new Exception("Value exceeds 100 max grade.");
-            }
-
-            assessments.add(assessment);
-            System.out.println("Assessment '" + assessment.getAssessmentName() + "' added successfully to " + this.moduleName);
-
+    /** Adds the assessment unless its name is taken or the module total would exceed 100. */
+    public boolean addAssessment(Assessment assessment) {
+        if (assessment == null || assessment.getAssessmentName().isBlank()
+                || assessment.getGradeMax() <= 0 || assessments.contains(assessment)) {
+            return false;
         }
-        catch (Exception e) {
-            System.out.println(e);
+        int total = assessment.getGradeMax();
+        for (Assessment a : assessments) {
+            total += a.getGradeMax();
         }
+        if (total > 100) {
+            return false;
+        }
+        assessments.add(assessment);
+        return true;
     }
 
     public ArrayList<Assessment> getAllAssessments() {
@@ -159,7 +162,7 @@ public class Module implements Serializable {
 
     public static ArrayList<Module> getAvailableModules() {
         ArrayList<Module> availableModules = new ArrayList<>();
-        for (Module m : modules) {
+        for (Module m : getAllModules()) {
             if (m.getMaxCapacity() > Enrollment.numberofStudents(m)) {
                 availableModules.add(m);
             }
@@ -167,32 +170,13 @@ public class Module implements Serializable {
         return availableModules;
     }
 
-        public static void saveModulesToFile() {
-            try {
-                File file = new File(filename);
-                FileOutputStream fos = new FileOutputStream(file);
-                ObjectOutputStream oos = new ObjectOutputStream(fos);
-                oos.writeObject(modules);
-                System.out.println("Modules saved to " + filename);
-                oos.close();
-            }
-            catch (Exception e) {
-                System.out.println(e);
-            }
-        }
+    public static void saveModulesToFile() {
+        DataStore.save(filename, getAllModules());
+    }
 
-        public static void loadModulesFromFile() {
-            try {
-                File file = new File(filename);
-                FileInputStream fis = new FileInputStream(file);
-                ObjectInputStream ois = new ObjectInputStream(fis);
-                modules = (ArrayList<Module>) ois.readObject();
-                System.out.println("Modules loaded from " + filename);
-                ois.close();
-            }
-            catch (Exception e) {
-                System.out.println(e);
-            }
-        }
+    public static void loadModulesFromFile() {
+        modules = DataStore.loadList(filename);
+        loaded = true;
+    }
 
 }

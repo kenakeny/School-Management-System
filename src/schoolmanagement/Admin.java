@@ -5,25 +5,36 @@ import java.io.*;
 
 
 public class Admin extends Person implements Serializable {
+    // Value stored in the existing admins.txt; changing it would make it unreadable.
+    private static final long serialVersionUID = 0xC2ACC21C6A5DCF56L;
+
     private float salary;
     private static ArrayList<Admin> admins = new ArrayList<>();
+    private static boolean loaded;
     private static final String filename="admins.txt";
 
     public Admin(String name, int age, String number, String email, String address, String password) {
         super(name, age, number, email, address, password);
         if (!createAccount(this))
-            System.out.println("It already exists");
+            System.out.println("Account was not created");
     }
     public static boolean createAccount(Admin admin) {
-        for (Admin a : admins) {
-            if (a.getEmail().equals(admin.getEmail())) {
-                System.out.println("Error: Email is already registered.");
-                return false;
-            }
+        if (admin == null || !isValidEmail(admin.getEmail()) || isEmailRegistered(admin.getEmail())) {
+            System.out.println("Error: Email is invalid or already registered.");
+            return false;
         }
-        admins.add(admin);
+        getAllAdmins().add(admin);
         System.out.println("Account created successfully: " + admin.getEmail());
         return true;
+    }
+
+    public static boolean isEmailRegistered(String email) {
+        for (Admin a : getAllAdmins()) {
+            if (a.hasEmail(email)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void setSalary(float salary) {
@@ -35,9 +46,12 @@ public class Admin extends Person implements Serializable {
     }
 
     public static ArrayList<Admin> getAllAdmins() {
+        if (!loaded) {
+            loadAdminsFromFile();
+        }
         return admins;
     }
-   
+
 
     @Override
     public void displayInfo() {
@@ -46,85 +60,86 @@ public class Admin extends Person implements Serializable {
     }
 
     @Override
-    public boolean login(String email, String password) {
-        return this.getEmail().equals(email) && this.getPassword().equals(password);
+    public boolean changeEmail(String newEmail) {
+        if (!isValidEmail(newEmail) || (!hasEmail(newEmail) && isEmailRegistered(newEmail))) {
+            return false;
+        }
+        setEmail(newEmail);
+        saveAdminsToFile();
+        return true;
     }
 
-   public void addModule(String moduleCode, String moduleName, Teacher moduleTeacher, 
-                      int moduleCredits, int maxCapacity, String[] timeSlots) 
-                      throws ModuleAlreadyExistsException {
-    for (Module existingModule : Module.getAllModules()) {
-        if (existingModule.getModuleCode().equals(String.valueOf(moduleCode))) {
+    @Override
+    public void saveAccounts() {
+        saveAdminsToFile();
+    }
+
+    public void addModule(String moduleCode, String moduleName, Teacher moduleTeacher,
+                       int moduleCredits, int maxCapacity, String[] timeSlots)
+                       throws ModuleAlreadyExistsException {
+        if (Module.findByCode(moduleCode) != null) {
             throw new ModuleAlreadyExistsException("Module with ID " + moduleCode + " already exists.");
         }
-        }
-
-        Module newModule = new Module(moduleCode, moduleName, moduleTeacher, moduleCredits, maxCapacity, timeSlots);
-        Module.getAllModules().add(newModule);
+        // The constructor registers the module.
+        new Module(moduleCode, moduleName, moduleTeacher, moduleCredits, maxCapacity, timeSlots);
+        Module.saveModulesToFile();
         System.out.println("Module added successfully: " + moduleCode);
     }
 
     public void generateModuleReport(Module module) throws ModuleNotFoundException {
-        if (Module.getAllModules().contains(module)) {
-            int studentsEnrolled = Enrollment.numberofStudents(module);
-            System.out.println("Module Report:");
-            System.out.println("ID: " + module.getModuleCode());
-            System.out.println("Teacher: " + module.getModuleTeacher().getName());
-            System.out.println("Name: " + module.getModuleName());
-            System.out.println("Students Enrolled: "+studentsEnrolled);
-            System.out.println("Maximum Capacity: "+ module.getMaxCapacity());
-            if (studentsEnrolled >= module.getMaxCapacity()){
-                System.out.println("Module Max Capacity Reached");
-            } else {
-                int emptySlots=module.getMaxCapacity()-studentsEnrolled;
-                System.out.println(emptySlots+" Slots are empty");
-            }
+        Module existing = requireModule(module == null ? null : module.getModuleCode());
+        int studentsEnrolled = Enrollment.numberofStudents(existing);
+        System.out.println("Module Report:");
+        System.out.println("ID: " + existing.getModuleCode());
+        System.out.println("Teacher: " + existing.getModuleTeacher().getName());
+        System.out.println("Name: " + existing.getModuleName());
+        System.out.println("Students Enrolled: "+studentsEnrolled);
+        System.out.println("Maximum Capacity: "+ existing.getMaxCapacity());
+        if (studentsEnrolled >= existing.getMaxCapacity()){
+            System.out.println("Module Max Capacity Reached");
         } else {
-            throw new ModuleNotFoundException("Module not found: " + module.getModuleCode());
+            System.out.println((existing.getMaxCapacity() - studentsEnrolled) + " Slots are empty");
         }
     }
 
-    public void updateModule(Module module) throws ModuleNotFoundException {
-    int index = Module.getAllModules().indexOf(module);
-    if (index == -1) {
-        throw new ModuleNotFoundException("Module not found: " + module.getModuleCode());
-    }
-    Module.getAllModules().set(index, module);
-    System.out.println("Module updated successfully: " + module.getModuleCode());
+    /** Edits the module in place, so its assessments, credits and department survive. */
+    public void updateModule(String moduleCode, String moduleName, Teacher moduleTeacher,
+                             int maxCapacity, String[] timeSlots) throws ModuleNotFoundException {
+        Module module = requireModule(moduleCode);
+        int enrolled = Enrollment.numberofStudents(module);
+        if (maxCapacity < enrolled) {
+            throw new IllegalArgumentException("Capacity cannot be lower than the " + enrolled + " students already enrolled.");
+        }
+        // shortcut: students keep their time slot even if it is no longer offered; reassign them
+        // here if timetables ever need to be strict.
+        module.update(moduleName, moduleTeacher, maxCapacity, timeSlots);
+        Module.saveModulesToFile();
+        System.out.println("Module updated successfully: " + moduleCode);
     }
 
+    /** Removes the module together with its enrollments and their marks. */
     public static void removeModule(Module module) throws ModuleNotFoundException {
-        if (Module.getAllModules().remove(module)) {
-            System.out.println("Module removed successfully: " + module.getModuleCode());
-        } else {
-            throw new ModuleNotFoundException("Module not found: " + module.getModuleCode());
+        Module existing = requireModule(module == null ? null : module.getModuleCode());
+        Enrollment.removeModuleEnrollments(existing.getModuleCode());
+        Module.getAllModules().remove(existing);
+        Module.saveModulesToFile();
+        System.out.println("Module removed successfully: " + existing.getModuleCode());
+    }
+
+    private static Module requireModule(String moduleCode) throws ModuleNotFoundException {
+        Module module = Module.findByCode(moduleCode);
+        if (module == null) {
+            throw new ModuleNotFoundException("Module not found: " + moduleCode);
         }
-    }   
-    public static void saveِAdminsToFile() {
-        try {
-            File file = new File(filename);
-            FileOutputStream fos = new FileOutputStream(file);
-            ObjectOutputStream oos = new ObjectOutputStream(fos);
-            oos.writeObject(admins);
-            System.out.println("Admins saved to " + filename);
-            oos.close();
-        }
-        catch (Exception e) {
-            System.out.println(e);
-        }
+        return module;
+    }
+
+    public static void saveAdminsToFile() {
+        DataStore.save(filename, getAllAdmins());
     }
 
     public static void loadAdminsFromFile() {
-        try {
-            File file = new File(filename);
-            FileInputStream fis = new FileInputStream(file);
-            ObjectInputStream ois = new ObjectInputStream(fis);
-            admins = (ArrayList<Admin>) ois.readObject();
-            System.out.println("Admins loaded from " + filename);
-            ois.close();
-        }
-        catch (Exception e) {
-            System.out.println(e);
-        }
+        admins = DataStore.loadList(filename);
+        loaded = true;
     }
 }

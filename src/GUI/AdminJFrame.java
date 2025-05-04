@@ -4,7 +4,12 @@
  */
 package GUI;
 
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import schoolmanagement.*;
+import schoolmanagement.Module;
 
 /**
  *
@@ -25,6 +30,41 @@ public class AdminJFrame extends javax.swing.JFrame {
     
     adminName.setText(""+a.getName());
     userType.setText("Admin");
+    addToolsMenu();
+    }
+
+    // Added in code so the NetBeans-generated form stays untouched.
+    private void addToolsMenu() {
+        JMenuItem search = new JMenuItem("Search modules and students...");
+        search.addActionListener(e -> new SearchDialog(this).setVisible(true));
+        JMenuItem department = new JMenuItem("Set module department...");
+        department.addActionListener(e -> setModuleDepartment());
+        JMenu tools = new JMenu("Tools");
+        tools.add(search);
+        tools.add(department);
+        JMenuBar bar = new JMenuBar();
+        bar.add(tools);
+        setJMenuBar(bar);
+        setFocusableWindowState(true);  // so the menu is reachable from the keyboard
+        pack();
+    }
+
+    private void setModuleDepartment() {
+        String code = JOptionPane.showInputDialog(this, "Module code:");
+        if (code == null) {
+            return;
+        }
+        Module module = Module.findByCode(code);
+        if (module == null) {
+            JOptionPane.showMessageDialog(this, "Module not found.");
+            return;
+        }
+        String department = JOptionPane.showInputDialog(this,
+                "Department for " + module.getModuleCode() + ":", module.getDepartment());
+        if (department != null) {
+            module.setDepartment(department);
+            Module.saveModulesToFile();
+        }
     }
 
     @SuppressWarnings("unchecked")

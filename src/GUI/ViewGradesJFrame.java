@@ -1,9 +1,15 @@
 package GUI;
 
 
+import java.io.IOException;
+import java.nio.file.Path;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 import schoolmanagement.Enrollment;
 import schoolmanagement.Student;
+import schoolmanagement.Transcript;
 
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
@@ -28,6 +34,33 @@ public class ViewGradesJFrame extends javax.swing.JFrame {
                
         initComponents();
         fillData();
+        addTranscriptMenu();
+    }
+
+    // Added in code so the NetBeans-generated form stays untouched.
+    private void addTranscriptMenu() {
+        JMenuItem export = new JMenuItem("Export transcript (.txt or .csv)...");
+        export.addActionListener(e -> exportTranscript());
+        JMenu menu = new JMenu("Transcript");
+        menu.add(export);
+        MenuBar.add(menu);
+    }
+
+    private void exportTranscript() {
+        Path file = Exports.chooseFile(this, "transcript.txt");
+        if (file == null) {
+            return;
+        }
+        Transcript transcript = Transcript.of(s);
+        double gpa = transcript.weightedGpa();
+        try {
+            transcript.export(file);
+            JOptionPane.showMessageDialog(this, "Transcript saved to " + file
+                    + "\nWeighted GPA: " + (Double.isNaN(gpa) ? "N/A" : String.format("%.2f", gpa)));
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "Could not save the transcript: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }
     /**
      * This method is called from within the constructor to initialize the form.

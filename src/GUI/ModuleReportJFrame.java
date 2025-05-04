@@ -6,6 +6,8 @@ import schoolmanagement.Module;
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.IOException;
+import java.nio.file.Path;
 
 public class ModuleReportJFrame extends javax.swing.JFrame {
     private Admin loggedInAdmin;
@@ -52,7 +54,7 @@ public class ModuleReportJFrame extends javax.swing.JFrame {
         }
         
         try {
-            selectedModule = findModuleByCode(moduleCode);
+            selectedModule = Module.findByCode(moduleCode);
             if (selectedModule == null) {
                 JOptionPane.showMessageDialog(this, 
                     "Module not found.", 
@@ -108,25 +110,34 @@ public class ModuleReportJFrame extends javax.swing.JFrame {
         
         try {
             loggedInAdmin.generateModuleReport(selectedModule);
-            JOptionPane.showMessageDialog(this, 
-                "Module report generated successfully!", 
-                "Success", 
-                JOptionPane.INFORMATION_MESSAGE);
+            showStatistics(selectedModule);
         } catch (ModuleNotFoundException ex) {
-            JOptionPane.showMessageDialog(this, 
-                "Error generating report: " + ex.getMessage(), 
-                "Error", 
+            JOptionPane.showMessageDialog(this,
+                "Error generating report: " + ex.getMessage(),
+                "Error",
                 JOptionPane.ERROR_MESSAGE);
         }
     }
-    
-    private Module findModuleByCode(String moduleCode) {
-        for (Module module : Module.getAllModules()) {
-            if (module.getModuleCode().equals(moduleCode)) {
-                return module;
-            }
+
+    private void showStatistics(Module module) {
+        Object[] options = {"Export CSV...", "Close"};
+        int choice = JOptionPane.showOptionDialog(this, GradeAnalytics.statsFor(module).summary(),
+                "Grade statistics for " + module.getModuleCode(), JOptionPane.DEFAULT_OPTION,
+                JOptionPane.INFORMATION_MESSAGE, null, options, options[1]);
+        if (choice != 0) {
+            return;
         }
-        return null;
+        Path file = Exports.chooseFile(this, module.getModuleCode() + "-grades.csv");
+        if (file == null) {
+            return;
+        }
+        try {
+            GradeAnalytics.exportCsv(module, file);
+            JOptionPane.showMessageDialog(this, "Grade report saved to " + file);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "Could not save the report: " + ex.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     @SuppressWarnings("unchecked")

@@ -27,6 +27,9 @@ public class Manageacc extends javax.swing.JFrame {
         newpass.setText("");
         confnewpass.setText("");
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);  // closing this must not exit the application
+        UITheme.styleFrame(this, "School Management — Manage Account");
+        UITheme.stylePrimaryButton(updateinfo);
+        UITheme.stylePrimaryButton(confpasschange);
     }
 
     /**
@@ -550,23 +553,19 @@ public class Manageacc extends javax.swing.JFrame {
     }//GEN-LAST:event_confpasschangeActionPerformed
 
     private void updateinfoMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_updateinfoMouseEntered
-        updateinfo.setBackground(new Color(27,121,246)); 
-        updateinfo.setForeground(Color.WHITE);
+        // Hover styling handled by UITheme.
     }//GEN-LAST:event_updateinfoMouseEntered
 
     private void updateinfoMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_updateinfoMouseExited
-        updateinfo.setBackground(new Color(255,255,255)); 
-        updateinfo.setForeground(Color.BLACK);
+        // Hover styling handled by UITheme.
     }//GEN-LAST:event_updateinfoMouseExited
 
     private void confpasschangeMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_confpasschangeMouseEntered
-        confpasschange.setBackground(new Color(27,121,246)); 
-        confpasschange.setForeground(Color.WHITE);
+        // Hover styling handled by UITheme.
     }//GEN-LAST:event_confpasschangeMouseEntered
 
     private void confpasschangeMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_confpasschangeMouseExited
-        confpasschange.setBackground(new Color(255,255,255)); 
-        confpasschange.setForeground(Color.BLACK);
+        // Hover styling handled by UITheme.
     }//GEN-LAST:event_confpasschangeMouseExited
 
     private void confnewpassActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_confnewpassActionPerformed

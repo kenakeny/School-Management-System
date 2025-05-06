@@ -19,6 +19,20 @@ public class SigninGui extends javax.swing.JFrame {
     public SigninGui() {
         initComponents();
         Password.setText("");  // drop the form designer's placeholder password
+        setSize(1000, 600);
+        UITheme.styleFrame(this, "School Management — Sign In");
+        UITheme.stylePrimaryButton(loginb);
+        UITheme.styleLinkButton(signupb);
+        // Give the padded Login button and Sign-up link room so they do not overlap.
+        jPanel2.remove(loginb);
+        jPanel2.add(loginb, new org.netbeans.lib.awtextra.AbsoluteConstraints(326, 258, 84, 32));
+        jPanel2.remove(signupb);
+        jPanel2.add(signupb, new org.netbeans.lib.awtextra.AbsoluteConstraints(326, 294, 84, 22));
+        jPanel2.remove(usertypes);
+        jPanel2.add(usertypes, new org.netbeans.lib.awtextra.AbsoluteConstraints(154, 259, 102, 28));
+        jPanel2.remove(jLabel2);
+        jPanel2.add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(90, 261, 64, 24));
+        setResizable(false);
     }
 
     /**
@@ -336,21 +350,19 @@ if (!loggedIn){
     }//GEN-LAST:event_usertypesActionPerformed
 
     private void loginbMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_loginbMouseEntered
-            loginb.setBackground(new Color(27,121,246)); // Light blue on hover
-            loginb.setForeground(Color.WHITE);        // TODO add your handling code here:
+        // Hover styling handled by UITheme.
     }//GEN-LAST:event_loginbMouseEntered
 
     private void loginbMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_loginbMouseExited
-            loginb.setBackground(new Color(222,222,222)); // Light blue on hover
-            loginb.setForeground(Color.BLACK);
+        // Hover styling handled by UITheme.
     }//GEN-LAST:event_loginbMouseExited
 
     private void signupbMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_signupbMouseEntered
-            signupb.setForeground(new Color(27,121,246));
+        // Hover styling handled by UITheme.
     }//GEN-LAST:event_signupbMouseEntered
 
     private void signupbMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_signupbMouseExited
-         signupb.setForeground(new Color(210,210,210));
+        // Hover styling handled by UITheme.
     }//GEN-LAST:event_signupbMouseExited
 
     private void PasswordMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_PasswordMouseClicked

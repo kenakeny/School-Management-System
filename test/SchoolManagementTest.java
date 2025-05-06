@@ -52,6 +52,7 @@ public class SchoolManagementTest {
             test("search and filters", SchoolManagementTest::search);
             test("grade analytics", SchoolManagementTest::analytics);
             test("existing data files still load", SchoolManagementTest::existingData);
+            test("UITheme installs cleanly", SchoolManagementTest::uiThemeInstalls);
             test("real data files untouched", SchoolManagementTest::realDataUntouched);
         } finally {
             System.setOut(console);
@@ -419,6 +420,30 @@ public class SchoolManagementTest {
             check(e.getStudent() != null && e.getModule() != null, "enrollment is complete");
             e.getPercentage();
         }
+    }
+
+    private static void uiThemeInstalls() {
+        GUI.UITheme.install();
+        check(javax.swing.UIManager.getLookAndFeel() != null, "look and feel installed");
+        equal(28, javax.swing.UIManager.getInt("Table.rowHeight"), "table row height default");
+        javax.swing.JPanel panel = new javax.swing.JPanel();
+        javax.swing.JButton primary = new javax.swing.JButton("Save");
+        javax.swing.JButton secondary = new javax.swing.JButton("Cancel");
+        javax.swing.JButton danger = new javax.swing.JButton("Delete");
+        javax.swing.JTable table = new javax.swing.JTable(new Object[][] {{"CS1", 95.0}}, new String[] {"Code", "Score"});
+        panel.add(primary);
+        panel.add(secondary);
+        panel.add(danger);
+        panel.add(new javax.swing.JScrollPane(table));
+        GUI.UITheme.stylePrimaryButton(primary);
+        GUI.UITheme.styleSecondaryButton(secondary);
+        GUI.UITheme.styleDangerButton(danger);
+        GUI.UITheme.styleTable(table);
+        GUI.UITheme.applyTheme(panel);
+        equal(28, table.getRowHeight(), "styled table row height");
+        check(!table.getTableHeader().getReorderingAllowed(), "table header reordering disabled");
+        equal(GUI.UITheme.INDIGO, primary.getBackground(), "primary button accent");
+        equal(GUI.UITheme.DANGER, danger.getBackground(), "danger button accent");
     }
 
     private static void realDataUntouched() throws IOException {

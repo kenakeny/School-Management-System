@@ -17,6 +17,9 @@ private Student s;
 
     public EnrollinModuleJFrame() {
         initComponents();
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        UITheme.styleFrame(this, "School Management — Enroll in Module");
+        UITheme.stylePrimaryButton(jButton1);
     }
 public EnrollinModuleJFrame(Student S) {
         initComponents();
@@ -39,6 +42,9 @@ public EnrollinModuleJFrame(Student S) {
             moduleCombo.addItem("No available modules");
             jButton1.setEnabled(false);
         }
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        UITheme.styleFrame(this, "School Management — Enroll in Module");
+        UITheme.stylePrimaryButton(jButton1);
     }
     
        @SuppressWarnings("unchecked")

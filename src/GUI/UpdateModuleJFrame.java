@@ -15,7 +15,11 @@ public class UpdateModuleJFrame extends javax.swing.JFrame {
     public UpdateModuleJFrame(Admin admin) {
         this.loggedInAdmin = admin;
         initComponents();
-        setLocationRelativeTo(null);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        UITheme.styleFrame(this, "School Management — Update Module");
+        UITheme.stylePrimaryButton(updateButton);
+        UITheme.styleSecondaryButton(findButton);
+        UITheme.styleSecondaryButton(cancelButton);
         setupActionListeners();
     }
     

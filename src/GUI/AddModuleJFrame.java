@@ -14,7 +14,10 @@ public class AddModuleJFrame extends javax.swing.JFrame {
     public AddModuleJFrame(Admin admin) {
         this.loggedInAdmin = admin;
         initComponents();
-        setLocationRelativeTo(null);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        UITheme.styleFrame(this, "School Management — Add Module");
+        UITheme.stylePrimaryButton(saveModuleButton);
+        UITheme.styleSecondaryButton(cancelButton);
         setupActionListeners();
     }
     

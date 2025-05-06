@@ -14,7 +14,11 @@ public class RemoveModuleJFrame extends javax.swing.JFrame {
     public RemoveModuleJFrame(Admin admin) {
         this.loggedInAdmin = admin;
         initComponents();
-        setLocationRelativeTo(null);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        UITheme.styleFrame(this, "School Management — Remove Module");
+        UITheme.styleDangerButton(removeModuleButton);
+        UITheme.styleSecondaryButton(findButton);
+        UITheme.styleSecondaryButton(cancelButton);
         setupActionListeners();
     }
     

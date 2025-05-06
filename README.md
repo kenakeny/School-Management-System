@@ -46,6 +46,10 @@ at most 6 modules, each once, within capacity; a module's assessments total at m
   *Admin → Tools menu*, which also sets module departments.
 - **Grade analytics** (`GradeAnalytics`): enrolled, graded, mean, median, min, max, pass rate and a
   CSV grade report. *Admin → Module Report.*
+- **Modernized Swing UI** (`GUI.UITheme`): pure Java Swing with Nimbus Look & Feel (with fallback),
+  deep-navy/slate + crisp white surface + indigo accent palette, consistent typography and button
+  hierarchy, striped tables, KPI summary headers on Grades & Transcript and Module Report, centered
+  windows, and `DISPOSE_ON_CLOSE` on secondary/child windows. NetBeans `.form` layouts stay intact.
 
 A module counts toward GPA and statistics only once every one of its assessments is marked.
 

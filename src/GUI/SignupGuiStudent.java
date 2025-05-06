@@ -24,6 +24,16 @@ public class SignupGuiStudent extends javax.swing.JFrame {
         initComponents();
         Password.setText("");  // the form designer's placeholder would pass validation
         Passwordconf.setText("");
+        UITheme.styleFrame(this, "School Management — Register Student");
+        UITheme.stylePrimaryButton(signup);
+        UITheme.styleLinkButton(login);
+        jPanel2.remove(signup);
+        jPanel2.add(signup, new org.netbeans.lib.awtextra.AbsoluteConstraints(326, 716, 84, 32));
+        jPanel2.remove(login);
+        jPanel2.add(login, new org.netbeans.lib.awtextra.AbsoluteConstraints(326, 752, 84, 22));
+        jPanel2.remove(usertypes);
+        jPanel2.add(usertypes, new org.netbeans.lib.awtextra.AbsoluteConstraints(154, 717, 102, 28));
+        setResizable(false);
     }
 
     /**
@@ -579,13 +589,11 @@ public class SignupGuiStudent extends javax.swing.JFrame {
     }//GEN-LAST:event_AddressActionPerformed
 
     private void signupMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_signupMouseEntered
-        signup.setBackground(new Color(27,121,246)); // Light blue on hover
-        signup.setForeground(Color.WHITE);        // TODO add your handling code here:
+        // Hover styling handled by UITheme.
     }//GEN-LAST:event_signupMouseEntered
 
     private void signupMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_signupMouseExited
-        signup.setBackground(new Color(222,222,222)); // Light blue on hover
-        signup.setForeground(Color.BLACK);
+        // Hover styling handled by UITheme.
     }//GEN-LAST:event_signupMouseExited
 
     private void signupActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_signupActionPerformed
@@ -603,11 +611,11 @@ public class SignupGuiStudent extends javax.swing.JFrame {
     }//GEN-LAST:event_usertypesActionPerformed
 
     private void loginMouseEntered(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_loginMouseEntered
-        login.setForeground(new Color(27,121,246));
+        // Hover styling handled by UITheme.
     }//GEN-LAST:event_loginMouseEntered
 
     private void loginMouseExited(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_loginMouseExited
-        login.setForeground(new Color(210,210,210));
+        // Hover styling handled by UITheme.
     }//GEN-LAST:event_loginMouseExited
 
     private void loginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_loginActionPerformed

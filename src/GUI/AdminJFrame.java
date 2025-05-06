@@ -19,18 +19,25 @@ public class AdminJFrame extends javax.swing.JFrame {
     private Admin a;
     
     public AdminJFrame() {
- 
         initComponents();
-        
-
+        applyDashboardTheme();
     }
-    public AdminJFrame(Admin A) { 
-        this.a= A;
+    public AdminJFrame(Admin A) {
+        this.a = A;
         initComponents();
-    
-    adminName.setText(""+a.getName());
-    userType.setText("Admin");
-    addToolsMenu();
+        adminName.setText("" + a.getName());
+        userType.setText("Admin");
+        addToolsMenu();
+        applyDashboardTheme();
+    }
+
+    private void applyDashboardTheme() {
+        UITheme.styleDashboardTile(manageAccount, manageAccountBtn, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+        UITheme.styleDashboardTile(addModule, addModuleBtn, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+        UITheme.styleDashboardTile(updateModule, updateModuleBtn, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+        UITheme.styleDashboardTile(removeModule, removeModuleBtn, UITheme.DANGER, UITheme.DANGER_HOVER);
+        UITheme.styleDashboardTile(moduleReport, moduleReportBtn, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+        UITheme.styleFrame(this, "School Management — Admin Dashboard");
     }
 
     // Added in code so the NetBeans-generated form stays untouched.

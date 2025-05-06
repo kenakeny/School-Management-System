@@ -66,10 +66,19 @@ private static final String filename = "teachers.txt";
     initComponents();
     this.currentTeacher = teacher;
     studentName.setText(teacher.getName());
-    
+    studentName3.setText("Teacher");
+    jLabel1.setText("");
+
     txtOutputArea = new javax.swing.JTextArea();
     JScrollPane scrollPane = new JScrollPane(txtOutputArea);
     getContentPane().add(scrollPane, BorderLayout.CENTER);
+
+    UITheme.styleDashboardTile(jPanel5, manageaccount, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+    UITheme.styleDashboardTile(jPanel7, Enroll, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+    UITheme.styleDashboardTile(jPanel2, ViewProfile, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+    UITheme.styleDashboardTile(jPanel6, jButton5, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+    UITheme.styleDashboardTile(jPanel8, jButton7, UITheme.DANGER, UITheme.DANGER_HOVER);
+    UITheme.styleFrame(this, "School Management — Teacher Dashboard");
  }
     /**
      * This method is called from within the constructor to initialize the form.
@@ -524,6 +533,9 @@ JDialog assessmentDialog = new JDialog(this, "Assign Assessment", true);
     assessmentDialog.setLayout(new BorderLayout());
     assessmentDialog.add(panel, BorderLayout.CENTER);
     assessmentDialog.add(buttonPanel, BorderLayout.SOUTH);
+    UITheme.styleDialog(assessmentDialog, "School Management — Assign Assessment");
+    UITheme.stylePrimaryButton(saveButton);
+    UITheme.styleSecondaryButton(cancelButton);
     assessmentDialog.setVisible(true);    }//GEN-LAST:event_EnrollActionPerformed
 
     private void jButton5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton5ActionPerformed
@@ -593,6 +605,9 @@ JDialog assessmentDialog = new JDialog(this, "Assign Assessment", true);
     moduleDialog.setLayout(new BorderLayout());
     moduleDialog.add(panel, BorderLayout.CENTER);
     moduleDialog.add(buttonPanel, BorderLayout.SOUTH);
+    UITheme.styleDialog(moduleDialog, "School Management — Select Module & Student");
+    UITheme.stylePrimaryButton(nextButton);
+    UITheme.styleSecondaryButton(cancelButton);
     moduleDialog.setVisible(true);
 
     }//GEN-LAST:event_jButton5ActionPerformed
@@ -621,7 +636,9 @@ JDialog assessmentDialog = new JDialog(this, "Assign Assessment", true);
         JButton closeButton = new JButton("Close");
         closeButton.addActionListener(e -> profileDialog.dispose());
         panel.add(closeButton);
-profileDialog.add(panel); 
+profileDialog.add(panel);
+UITheme.styleDialog(profileDialog, "School Management — Teacher Profile");
+UITheme.styleSecondaryButton(closeButton);
 profileDialog.setVisible(true); 
 
     }//GEN-LAST:event_ViewProfileActionPerformed
@@ -747,6 +764,9 @@ profileDialog.setVisible(true);
     mainPanel.add(new JScrollPane(formPanel), BorderLayout.CENTER);
     mainPanel.add(buttonPanel, BorderLayout.SOUTH);
     marksDialog.add(mainPanel);
+    UITheme.styleDialog(marksDialog, "School Management — Set Student Marks");
+    UITheme.stylePrimaryButton(saveButton);
+    UITheme.styleSecondaryButton(cancelButton);
     marksDialog.setVisible(true);
 }
 }

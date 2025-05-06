@@ -16,15 +16,24 @@ private Student s;
      * Creates new form StudentJFrame
      */
     public StudentJFrame() {
-
         initComponents();
+        applyDashboardTheme();
     }
-    public StudentJFrame(Student S) { 
-        this.s= S;
+    public StudentJFrame(Student S) {
+        this.s = S;
         initComponents();
-    
-    studentName.setText(s.getName());
-    UserType.setText("Student");
+        studentName.setText(s.getName());
+        UserType.setText("Student");
+        applyDashboardTheme();
+    }
+
+    private void applyDashboardTheme() {
+        UITheme.styleDashboardTile(ManageAcc, ManageAccount, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+        UITheme.styleDashboardTile(ViewEnroll, ViewEnrollments, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+        UITheme.styleDashboardTile(ViewGrade, ViewGrades, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+        UITheme.styleDashboardTile(EnrollinMod, EnrollInModule, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+        UITheme.styleDashboardTile(ManageEnroll, ManageEnrollments, UITheme.INDIGO, UITheme.INDIGO_HOVER);
+        UITheme.styleFrame(this, "School Management — Student Dashboard");
     }
 
 

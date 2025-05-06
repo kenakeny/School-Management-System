@@ -24,9 +24,13 @@ private Student s;
      * Creates new form ManagEnrollmentJFrame
      */
 public ManageEnrollmentJFrame(Student S) {
-    this.s= S;
+    this.s = S;
     initComponents();
     refreshChoices();
+    setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+    UITheme.styleFrame(this, "School Management — Manage Enrollments");
+    UITheme.stylePrimaryButton(Update);
+    UITheme.styleDangerButton(Remove);
 }
 
 private void refreshChoices() {

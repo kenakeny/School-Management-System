@@ -16,22 +16,29 @@ private Student s;
      */
     public ViewEnrollmentsJFrame() {
         initComponents();
+        applyEnrollmentsTheme();
     }
     public ViewEnrollmentsJFrame(Student S) {
         initComponents();
-        this.s=S;
-         DefaultTableModel model = (DefaultTableModel) Enrollments.getModel();  // change to default table model 
-    // Clear any rows table
-    model.setRowCount(0);
+        this.s = S;
+        DefaultTableModel model = (DefaultTableModel) Enrollments.getModel();  // change to default table model
+        // Clear any rows table
+        model.setRowCount(0);
 
-    // Loop through all enrollments and print module name + the grades for the selected student
-    for (Enrollment enrollment : Enrollment.getAllEnrollments()) {
-        if ((S.getEmail()).equals(enrollment.getStudent().getEmail())     ) {
-            model.addRow(new Object[]{
-                enrollment.getModule().getModuleName()});
+        // Loop through all enrollments and print module name + the grades for the selected student
+        for (Enrollment enrollment : Enrollment.getAllEnrollments()) {
+            if ((S.getEmail()).equals(enrollment.getStudent().getEmail())) {
+                model.addRow(new Object[]{
+                    enrollment.getModule().getModuleName()});
+            }
         }
+        applyEnrollmentsTheme();
     }
 
+    private void applyEnrollmentsTheme() {
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        UITheme.styleFrame(this, "School Management — View Enrollments");
+        UITheme.styleTable(Enrollments);
     }
     /**
      * This method is called from within the constructor to initialize the form.

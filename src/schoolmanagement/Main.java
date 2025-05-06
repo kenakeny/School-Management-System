@@ -23,10 +23,11 @@ public class Main {
 
         // Start the login/signing frame
         javax.swing.SwingUtilities.invokeLater(() -> {
+            UITheme.install();
             SigninGui form = new SigninGui();
-                form.setSize(1000, 600);
-                form.setLocationRelativeTo(null);
-                form.setVisible(true);
+            form.setSize(1000, 600);
+            form.setLocationRelativeTo(null);
+            form.setVisible(true);
         });
     }
 }

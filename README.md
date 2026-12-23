@@ -3,6 +3,25 @@
 A Java Swing application for admins, teachers and students, with data stored in local files.
 NetBeans project, JDK 17 or newer.
 
+## Screenshots
+
+### Module Report & Grade Analytics
+![Module Report & Grade Analytics](docs/screenshots/module-report.png)
+
+### Student Grades & Transcript
+![Student Grades & Transcript](docs/screenshots/view-grades.png)
+
+### Search Modules & Students
+![Search Dialog](docs/screenshots/search-dialog.png)
+
+<details>
+<summary>More screens (Sign In & Admin Dashboard)</summary>
+
+![Sign In](docs/screenshots/signin.png)
+![Admin Dashboard](docs/screenshots/admin-dashboard.png)
+
+</details>
+
 ## Layout
 
 | Path | Contents |
@@ -81,3 +100,7 @@ the data files in the project root.
 - Passwords are stored unencrypted.
 - A teacher can edit assessments and marks for any module, not only their own.
 - Files are not locked; run one instance at a time.
+
+## License
+
+Licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE).
